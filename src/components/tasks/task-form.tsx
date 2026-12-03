@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { createTaskAction } from "@/actions/tasks";
 import type { ActionState } from "@/lib/schemas";
+import { createClient } from "@/utils/supabase/client";
 import { MediaUploadWidget } from "@/components/media/media-upload-widget";
 import { Button } from "@/components/ui/button";
 import {
@@ -109,8 +111,54 @@ interface TaskFormProps {
 export function TaskForm({ defaultProjectId }: TaskFormProps) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
+  const broadcastChannelRef = useRef<RealtimeChannel | null>(null);
+  const userNameRef = useRef<string>("Rekan Tim");
+  const lastTypingSentRef = useRef<number>(0);
   const [imagePublicId, setImagePublicId] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    let cancelled = false;
+
+    void supabase.auth.getUser().then(({ data: { user } }) => {
+      if (cancelled || !user) return;
+      const metaName =
+        typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name
+          : undefined;
+      userNameRef.current = metaName || user.email || "Rekan Tim";
+    });
+
+    const channel = supabase.channel("kanban-activity", {
+      config: { broadcast: { self: false } },
+    });
+    broadcastChannelRef.current = channel;
+    channel.subscribe();
+
+    return () => {
+      cancelled = true;
+      broadcastChannelRef.current = null;
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
+  const broadcastTypingActivity = () => {
+    const now = Date.now();
+    if (now - lastTypingSentRef.current < 800) {
+      return;
+    }
+    lastTypingSentRef.current = now;
+
+    void broadcastChannelRef.current?.send({
+      type: "broadcast",
+      event: "activity",
+      payload: {
+        user: userNameRef.current,
+        message: "sedang mengetik tugas baru di /tasks...",
+      },
+    });
+  };
 
   const [state, formAction, isPending] = useActionState(
     async (prevState: ActionState | null, formData: FormData) => {
@@ -223,6 +271,8 @@ export function TaskForm({ defaultProjectId }: TaskFormProps) {
               autoComplete="off"
               aria-required="true"
               aria-describedby={fieldErrors?.title ? "task-title-error" : undefined}
+              onChange={broadcastTypingActivity}
+              onFocus={broadcastTypingActivity}
               className={cn(
                 "transition-shadow focus-visible:ring-primary",
                 fieldErrors?.title && "border-destructive focus-visible:ring-destructive"

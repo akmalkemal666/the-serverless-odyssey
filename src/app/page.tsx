@@ -225,7 +225,7 @@ export default async function HomePage() {
                 className="gap-2 border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium text-primary"
               >
                 <Rocket className="h-3 w-3" aria-hidden="true" />
-                Minggu 10 · Cloudinary AI Media CDN
+                Minggu 11 · WebSockets Real-Time Active ⚡
               </Badge>
 
               <h1
@@ -271,25 +271,25 @@ export default async function HomePage() {
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   id="hero-cta-primary"
-                  href="/tasks"
+                  href="/tasks/kanban"
                   className={cn(
                     buttonVariants({ size: "lg" }),
                     "gap-2 font-semibold shadow-md"
                   )}
                 >
-                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                  Buka Manajemen Tugas &amp; Media ➔
+                  <Layers className="h-4 w-4" aria-hidden="true" />
+                  Buka Papan Kolaborasi Real-Time ➔
                 </Link>
                 <Link
                   id="hero-cta-secondary"
-                  href="/tasks/kanban"
+                  href="/tasks"
                   className={cn(
                     buttonVariants({ variant: "outline", size: "lg" }),
                     "gap-2 font-medium"
                   )}
                 >
-                  <Layers className="h-4 w-4" aria-hidden="true" />
-                  Buka Papan Kanban
+                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
+                  Buka Daftar Tugas
                 </Link>
               </div>
 

@@ -36,11 +36,24 @@ export default async function KanbanPage() {
     redirect("/login?next=/tasks/kanban");
   }
 
-  const { data: rawTasks, error } = await supabase
-    .from("tasks")
-    .select("id, title, description, status, position, user_id, created_at")
-    .order("position", { ascending: true })
-    .order("created_at", { ascending: true });
+  const [{ data: profile }, { data: rawTasks, error }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("full_name, avatar_url")
+      .eq("id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("tasks")
+      .select("id, title, description, status, position, user_id, created_at")
+      .order("position", { ascending: true })
+      .order("created_at", { ascending: true }),
+  ]);
+
+  const currentUser = {
+    id: user.id,
+    name: profile?.full_name || user.email || "Explorer",
+    avatar: profile?.avatar_url ?? null,
+  };
 
   const tasks: KanbanTask[] = (rawTasks ?? []).map((task) => ({
     id: task.id,
@@ -118,6 +131,13 @@ export default async function KanbanPage() {
         </div>
       )}
 
+      <div
+        role="note"
+        className="rounded-xl border border-indigo-500/25 bg-indigo-500/5 px-4 py-2.5 text-xs font-medium text-indigo-800 dark:border-indigo-400/25 dark:bg-indigo-500/10 dark:text-indigo-200"
+      >
+        💡 Tips Uji Kolaborasi: Buka halaman ini di 2 jendela berdampingan (Normal &amp; Incognito) untuk melihat sinkronisasi &lt; 50ms secara langsung.
+      </div>
+
       {tasks.length === 0 && !error && (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center">
           <p className="text-sm font-semibold text-foreground">
@@ -136,7 +156,11 @@ export default async function KanbanPage() {
         </div>
       )}
 
-      <KanbanBoard initialTasks={tasks} columns={KANBAN_COLUMNS} />
+      <KanbanBoard
+        initialTasks={tasks}
+        columns={KANBAN_COLUMNS}
+        currentUser={currentUser}
+      />
     </div>
   );
 }
