@@ -298,8 +298,14 @@ export default async function TasksPage({
           </p>
         </div>
 
-        {/* CTA: API Tester */}
-        <div className="flex items-center gap-2">
+        {/* CTA: Kanban & API Tester */}
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/tasks/kanban"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-600"
+          >
+            🗂️ Buka Papan Kanban ➔
+          </Link>
           <Button asChild variant="outline" size="sm" className="gap-1.5 h-9">
             <Link href="/tasks/api-tester">
               <Rocket className="h-3.5 w-3.5" />

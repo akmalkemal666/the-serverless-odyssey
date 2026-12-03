@@ -15,7 +15,7 @@ export type UserRole = 'admin' | 'member'
 
 /* ─── Table Row Types ─────────────────────────────────────────────────── */
 
-export interface ProfileRow {
+export type ProfileRow = {
   id: string
   full_name: string | null
   avatar_url: string | null
@@ -24,7 +24,7 @@ export interface ProfileRow {
   role: UserRole
 }
 
-export interface ProjectRow {
+export type ProjectRow = {
   id: string
   user_id: string
   title: string
@@ -33,7 +33,7 @@ export interface ProjectRow {
   created_at: string
 }
 
-export interface TaskRow {
+export type TaskRow = {
   id: string
   project_id: string
   /** User yang membuat tugas (FK → auth.users) */
@@ -43,6 +43,7 @@ export interface TaskRow {
   status: TaskStatus
   /** 'low' | 'medium' | 'high' — disimpan sebagai TEXT di DB */
   priority: 'low' | 'medium' | 'high'
+  position: number
   created_at: string
   updated_at: string
 }
@@ -53,22 +54,26 @@ export type ProfileInsert = Omit<ProfileRow, 'updated_at'> & {
   updated_at?: string
 }
 
-export type ProjectInsert = Omit<ProjectRow, 'id' | 'created_at'> & {
+export type ProjectInsert = Omit<ProjectRow, 'id' | 'description' | 'budget' | 'created_at'> & {
   id?: string
+  description?: string | null
+  budget?: number | null
   created_at?: string
 }
 
-export type TaskInsert = Omit<TaskRow, 'id' | 'created_at' | 'updated_at'> & {
+export type TaskInsert = Omit<TaskRow, 'id' | 'description' | 'position' | 'created_at' | 'updated_at'> & {
   id?: string
+  description?: string | null
+  position?: number
   created_at?: string
   updated_at?: string
 }
 
-/* ─── Update Types (all fields optional except id) ───────────────────── */
+/* ─── Update Types (all fields optional) ─────────────────────────────── */
 
-export type ProfileUpdate = Partial<Omit<ProfileRow, 'id'>> & { id: string }
-export type ProjectUpdate = Partial<Omit<ProjectRow, 'id'>> & { id: string }
-export type TaskUpdate = Partial<Omit<TaskRow, 'id'>> & { id: string }
+export type ProfileUpdate = Partial<Omit<ProfileRow, 'id'>> & { id?: string }
+export type ProjectUpdate = Partial<Omit<ProjectRow, 'id'>> & { id?: string }
+export type TaskUpdate = Partial<Omit<TaskRow, 'id'>> & { id?: string }
 
 /* ─── Main Database Interface ─────────────────────────────────────────── */
 
@@ -79,20 +84,34 @@ export interface Database {
         Row: ProfileRow
         Insert: ProfileInsert
         Update: ProfileUpdate
+        Relationships: []
       }
       projects: {
         Row: ProjectRow
         Insert: ProjectInsert
         Update: ProjectUpdate
+        Relationships: []
       }
       tasks: {
         Row: TaskRow
         Insert: TaskInsert
         Update: TaskUpdate
+        Relationships: []
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      reorder_kanban_tasks: {
+        Args: {
+          payload: {
+            id: string
+            status: TaskStatus
+            position: number
+          }[]
+        }
+        Returns: number
+      }
+    }
     Enums: {
       task_status: TaskStatus
       user_role: UserRole

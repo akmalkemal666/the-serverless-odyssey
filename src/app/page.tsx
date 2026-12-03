@@ -225,7 +225,7 @@ export default async function HomePage() {
                 className="gap-2 border-primary/30 bg-primary/5 px-3 py-1 text-xs font-medium text-primary"
               >
                 <Rocket className="h-3 w-3" aria-hidden="true" />
-                Next.js 16 · React 19 · Supabase · Zod
+                Minggu 09 · Interactive Kanban Board (@dnd-kit)
               </Badge>
 
               <h1
@@ -271,15 +271,14 @@ export default async function HomePage() {
               <div className="flex flex-wrap items-center gap-3">
                 <Link
                   id="hero-cta-primary"
-                  href="/tasks"
+                  href="/tasks/kanban"
                   className={cn(
                     buttonVariants({ size: "lg" }),
                     "gap-2 font-semibold shadow-md"
                   )}
                 >
-                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
-                  Buka Dashboard Tugas
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <Layers className="h-4 w-4" aria-hidden="true" />
+                  Buka Kanban Board Tugas ➔
                 </Link>
                 <Link
                   id="hero-cta-secondary"
@@ -289,7 +288,7 @@ export default async function HomePage() {
                     "gap-2 font-medium"
                   )}
                 >
-                  <Layers className="h-4 w-4" aria-hidden="true" />
+                  <ClipboardList className="h-4 w-4" aria-hidden="true" />
                   Lihat Semua Tugas
                 </Link>
               </div>

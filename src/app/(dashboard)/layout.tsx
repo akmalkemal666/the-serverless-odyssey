@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { DashboardNav } from "@/components/dashboard-nav";
 
 export const metadata: Metadata = {
   title: {
@@ -36,17 +37,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
           </Link>
 
           {/* Nav Links */}
-          <nav
-            aria-label="Navigasi utama"
-            className="flex flex-1 items-center gap-1"
-          >
-            <Link
-              href="/tasks"
-              className="inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            >
-              Tugas
-            </Link>
-          </nav>
+          <DashboardNav />
 
           {/* Right-side actions */}
           <div className="ml-auto flex items-center gap-2">
