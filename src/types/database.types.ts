@@ -27,6 +27,7 @@ export type ProfileRow = {
 export type ProjectRow = {
   id: string
   user_id: string
+  profile_id?: string | null
   title: string
   description: string | null
   budget: number | null
@@ -37,34 +38,64 @@ export type TaskRow = {
   id: string
   project_id: string
   /** User yang membuat tugas (FK → auth.users) */
-  user_id: string
+  user_id: string | null
   title: string
   description: string | null
   status: TaskStatus
   /** 'low' | 'medium' | 'high' — disimpan sebagai TEXT di DB */
   priority: 'low' | 'medium' | 'high'
   position: number
+  image_public_id: string | null
+  image_metadata: Record<string, unknown> | null
   created_at: string
   updated_at: string
 }
 
 /* ─── Insert Types (omit server-generated fields) ────────────────────── */
 
-export type ProfileInsert = Omit<ProfileRow, 'updated_at'> & {
+export type ProfileInsert = Omit<
+  ProfileRow,
+  'full_name' | 'avatar_url' | 'role' | 'updated_at'
+> & {
+  full_name?: string | null
+  avatar_url?: string | null
+  role?: UserRole
   updated_at?: string
 }
 
-export type ProjectInsert = Omit<ProjectRow, 'id' | 'description' | 'budget' | 'created_at'> & {
+export type ProjectInsert = Omit<
+  ProjectRow,
+  'id' | 'user_id' | 'profile_id' | 'description' | 'budget' | 'created_at'
+> & {
   id?: string
+  user_id?: string
+  profile_id?: string | null
   description?: string | null
   budget?: number | null
   created_at?: string
 }
 
-export type TaskInsert = Omit<TaskRow, 'id' | 'description' | 'position' | 'created_at' | 'updated_at'> & {
+export type TaskInsert = Omit<
+  TaskRow,
+  | 'id'
+  | 'project_id'
+  | 'user_id'
+  | 'description'
+  | 'priority'
+  | 'position'
+  | 'image_public_id'
+  | 'image_metadata'
+  | 'created_at'
+  | 'updated_at'
+> & {
   id?: string
+  project_id?: string
+  user_id?: string | null
   description?: string | null
+  priority?: 'low' | 'medium' | 'high'
   position?: number
+  image_public_id?: string | null
+  image_metadata?: Record<string, unknown> | null
   created_at?: string
   updated_at?: string
 }

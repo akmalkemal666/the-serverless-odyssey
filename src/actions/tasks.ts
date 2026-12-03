@@ -87,11 +87,21 @@ export async function createTaskAction(
   }
 
   // Validasi input dengan Zod
+  const rawImagePublicId = formData.get("image_public_id");
+  const rawDescription = formData.get("description");
   const raw = {
     title: formData.get("title"),
+    description:
+      typeof rawDescription === "string" && rawDescription.trim().length > 0
+        ? rawDescription.trim()
+        : null,
     priority: formData.get("priority") ?? "medium",
     status: formData.get("status") ?? "todo",
     project_id: formData.get("project_id") || undefined,
+    image_public_id:
+      typeof rawImagePublicId === "string" && rawImagePublicId.trim().length > 0
+        ? rawImagePublicId.trim()
+        : null,
   };
 
   const parsed = taskSchema.safeParse(raw);
@@ -119,10 +129,12 @@ export async function createTaskAction(
   // Insert task ke database
   const { error: insertError } = await supabase.from("tasks").insert({
     title: parsed.data.title,
+    description: parsed.data.description ?? null,
     priority: parsed.data.priority,
     status: parsed.data.status,
     project_id: projectId,
     user_id: user.id,
+    image_public_id: parsed.data.image_public_id ?? null,
   });
 
   if (insertError) {
@@ -133,6 +145,7 @@ export async function createTaskAction(
   }
 
   revalidatePath("/tasks");
+  revalidatePath("/tasks/kanban");
 
   return {
     status: "success",

@@ -3,24 +3,13 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { TaskForm } from "@/components/tasks/task-form";
+import { TaskListClient } from "@/components/tasks/task-list-client";
 import { TaskSearchInput } from "@/components/tasks/task-search-input";
-import {
-  PriorityBadge,
-  StatusBadge,
-} from "@/components/tasks/task-form";
-import { deleteTaskAction, toggleTaskStatusAction } from "@/actions/tasks";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import {
   CheckCircle2,
   Clock,
@@ -30,8 +19,6 @@ import {
   ChevronRight,
   Crown,
   User,
-  Trash2,
-  ToggleLeft,
 } from "lucide-react";
 
 /* ─── Page Metadata ───────────────────────────────────────────── */
@@ -102,96 +89,36 @@ function Pagination({ currentPage, hasNextPage, search }: PaginationProps) {
         Halaman <span className="font-medium text-foreground">{currentPage}</span>
       </p>
       <div className="flex items-center gap-2">
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="h-8 gap-1"
+        <Link
+          href={buildHref(currentPage - 1)}
+          aria-label="Halaman sebelumnya"
           aria-disabled={currentPage <= 1}
           tabIndex={currentPage <= 1 ? -1 : undefined}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "h-8 gap-1",
+            currentPage <= 1 && "pointer-events-none opacity-50"
+          )}
         >
-          <Link
-            href={buildHref(currentPage - 1)}
-            aria-label="Halaman sebelumnya"
-            aria-current={currentPage <= 1 ? undefined : "page"}
-          >
-            <ChevronLeft className="h-3.5 w-3.5" />
-            <span>Sebelumnya</span>
-          </Link>
-        </Button>
-        <Button
-          asChild
-          variant="outline"
-          size="sm"
-          className="h-8 gap-1"
+          <ChevronLeft className="h-3.5 w-3.5" />
+          <span>Sebelumnya</span>
+        </Link>
+        <Link
+          href={buildHref(currentPage + 1)}
+          aria-label="Halaman berikutnya"
           aria-disabled={!hasNextPage}
           tabIndex={!hasNextPage ? -1 : undefined}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "h-8 gap-1",
+            !hasNextPage && "pointer-events-none opacity-50"
+          )}
         >
-          <Link
-            href={buildHref(currentPage + 1)}
-            aria-label="Halaman berikutnya"
-          >
-            <span>Berikutnya</span>
-            <ChevronRight className="h-3.5 w-3.5" />
-          </Link>
-        </Button>
+          <span>Berikutnya</span>
+          <ChevronRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
     </div>
-  );
-}
-
-/* ─── Delete Button (Server Action inline) ────────────────────── */
-
-function DeleteButton({ taskId, isAdmin, isOwner }: {
-  taskId: string;
-  isAdmin: boolean;
-  isOwner: boolean;
-}) {
-  const canDelete = isAdmin || isOwner;
-  if (!canDelete) return null;
-
-  const deleteWithId = deleteTaskAction.bind(null, taskId);
-
-  return (
-    <form action={deleteWithId}>
-      <Button
-        type="submit"
-        variant="ghost"
-        size="icon"
-        className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-        aria-label="Hapus tugas"
-        title={isAdmin ? "Hapus (Admin)" : "Hapus tugas Anda"}
-      >
-        <Trash2 className="h-3.5 w-3.5" />
-      </Button>
-    </form>
-  );
-}
-
-/* ─── Toggle Status Button ────────────────────────────────────── */
-
-function ToggleStatusButton({ taskId, currentStatus, isOwner }: {
-  taskId: string;
-  currentStatus: string;
-  isOwner: boolean;
-}) {
-  if (!isOwner) return null;
-
-  const toggleWithArgs = toggleTaskStatusAction.bind(null, taskId, currentStatus);
-
-  return (
-    <form action={toggleWithArgs}>
-      <Button
-        type="submit"
-        variant="ghost"
-        size="icon"
-        className="h-7 w-7 text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
-        aria-label={currentStatus === "done" ? "Tandai belum selesai" : "Tandai selesai"}
-        title={currentStatus === "done" ? "Kembalikan ke todo" : "Tandai sebagai done"}
-      >
-        <ToggleLeft className="h-3.5 w-3.5" />
-      </Button>
-    </form>
   );
 }
 
@@ -237,7 +164,10 @@ export default async function TasksPage({
   // Query tugas dengan pencarian & pagination
   let query = supabase
     .from("tasks")
-    .select("id, title, status, priority, user_id, created_at", { count: "exact" })
+    .select(
+      "id, title, description, status, priority, user_id, image_public_id, created_at",
+      { count: "exact" }
+    )
     .order("created_at", { ascending: false })
     .range(from, to);
 
@@ -306,12 +236,16 @@ export default async function TasksPage({
           >
             🗂️ Buka Papan Kanban ➔
           </Link>
-          <Button asChild variant="outline" size="sm" className="gap-1.5 h-9">
-            <Link href="/tasks/api-tester">
-              <Rocket className="h-3.5 w-3.5" />
-              <span className="text-xs">API Tester</span>
-            </Link>
-          </Button>
+          <Link
+            href="/tasks/api-tester"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "gap-1.5 h-9"
+            )}
+          >
+            <Rocket className="h-3.5 w-3.5" />
+            <span className="text-xs">API Tester</span>
+          </Link>
           <div className="hidden sm:flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-1.5">
             <Rocket className="h-4 w-4 text-primary" aria-hidden="true" />
             <span className="text-xs font-medium text-muted-foreground">
@@ -387,64 +321,11 @@ export default async function TasksPage({
                 </div>
               ) : (
                 <>
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="hover:bg-transparent">
-                        <TableHead className="pl-4 w-[40%]">Judul</TableHead>
-                        <TableHead>Prioritas</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead className="text-right pr-4">Aksi</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {taskList.map((task) => {
-                        const isOwner = task.user_id === user.id;
-                        return (
-                          <TableRow
-                            key={task.id}
-                            className="group"
-                          >
-                            <TableCell className="pl-4 font-medium text-sm">
-                              <span
-                                className={
-                                  task.status === "done"
-                                    ? "line-through text-muted-foreground"
-                                    : "text-foreground"
-                                }
-                              >
-                                {task.title}
-                              </span>
-                              {!isOwner && isAdmin && (
-                                <span className="ml-2 text-[10px] text-muted-foreground">
-                                  (bukan milik Anda)
-                                </span>
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              <PriorityBadge priority={task.priority} />
-                            </TableCell>
-                            <TableCell>
-                              <StatusBadge status={task.status} />
-                            </TableCell>
-                            <TableCell className="pr-4">
-                              <div className="flex items-center justify-end gap-1">
-                                <ToggleStatusButton
-                                  taskId={task.id}
-                                  currentStatus={task.status}
-                                  isOwner={isOwner}
-                                />
-                                <DeleteButton
-                                  taskId={task.id}
-                                  isAdmin={isAdmin}
-                                  isOwner={isOwner}
-                                />
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
+                  <TaskListClient
+                    tasks={taskList}
+                    currentUserId={user.id}
+                    isAdmin={isAdmin}
+                  />
 
                   {/* Pagination */}
                   <div className="px-4">

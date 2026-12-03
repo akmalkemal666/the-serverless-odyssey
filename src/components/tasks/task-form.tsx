@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { createTaskAction } from "@/actions/tasks";
 import type { ActionState } from "@/lib/schemas";
+import { MediaUploadWidget } from "@/components/media/media-upload-widget";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -104,12 +107,26 @@ interface TaskFormProps {
 }
 
 export function TaskForm({ defaultProjectId }: TaskFormProps) {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [imagePublicId, setImagePublicId] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
   const [state, formAction, isPending] = useActionState(
-    createTaskAction,
+    async (prevState: ActionState | null, formData: FormData) => {
+      const result = await createTaskAction(prevState, formData);
+      if (result.status === "success") {
+        setImagePublicId(null);
+        setPreviewUrl(null);
+        formRef.current?.reset();
+        router.refresh();
+      }
+      return result;
+    },
     initialState
   );
 
-  // useTransition untuk additional optimistic feedback (jika diperlukan di masa depan)
+  // useTransition untuk additional optimistic feedback
   const [, startTransition] = useTransition();
 
   const fieldErrors =
@@ -170,15 +187,22 @@ export function TaskForm({ defaultProjectId }: TaskFormProps) {
         )}
 
         <form
+          ref={formRef}
           id="create-task-form"
           action={handleSubmit}
           className="space-y-5"
           noValidate
         >
-          {/* Hidden: project_id (opsional, auto-resolved di server) */}
+          {/* Hidden: project_id (opsional, auto-resolve di server) */}
           {defaultProjectId && (
             <input type="hidden" name="project_id" value={defaultProjectId} />
           )}
+          {/* Hidden: image_public_id (dari Cloudinary MediaUploadWidget) */}
+          <input
+            type="hidden"
+            name="image_public_id"
+            value={imagePublicId ?? ""}
+          />
 
           {/* ── Title Field ── */}
           <div className="space-y-1.5">
@@ -273,6 +297,53 @@ export function TaskForm({ defaultProjectId }: TaskFormProps) {
             <div id="task-priority-error">
               <FieldError messages={fieldErrors?.priority} />
             </div>
+          </div>
+
+          {/* ── Description Field ── */}
+          <div className="space-y-1.5">
+            <Label
+              htmlFor="task-description"
+              className="text-sm font-medium text-foreground"
+            >
+              Deskripsi{" "}
+              <span className="text-xs font-normal text-muted-foreground">
+                (opsional)
+              </span>
+            </Label>
+            <Textarea
+              id="task-description"
+              name="description"
+              rows={2}
+              placeholder="Tambahkan catatan atau detail singkat tugas..."
+              aria-describedby={
+                fieldErrors?.description ? "task-description-error" : undefined
+              }
+            />
+            <div id="task-description-error">
+              <FieldError messages={fieldErrors?.description} />
+            </div>
+          </div>
+
+          {/* ── Media Attachment Field ── */}
+          <div className="space-y-1.5">
+            <Label className="text-sm font-medium text-foreground">
+              Lampiran Gambar{" "}
+              <span className="text-xs font-normal text-muted-foreground">
+                (opsional)
+              </span>
+            </Label>
+            <MediaUploadWidget
+              currentPublicId={imagePublicId}
+              currentPreviewUrl={previewUrl}
+              onUploadSuccess={(publicId, secureUrl) => {
+                setImagePublicId(publicId);
+                setPreviewUrl(secureUrl);
+              }}
+              onRemove={() => {
+                setImagePublicId(null);
+                setPreviewUrl(null);
+              }}
+            />
           </div>
 
           {/* ── Status Field (hidden default 'todo') ── */}
